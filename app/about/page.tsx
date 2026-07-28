@@ -136,13 +136,7 @@ export default function AboutPage() {
                 <Link href="/contact" className="btn-gold">
                   Work With Me
                 </Link>
-                <a
-                  href="/SarveshTS.pdf"
-                  download
-                  className="btn-outline-gold"
-                >
-                  Download Resume
-                </a>
+
               </div>
             </div>
 

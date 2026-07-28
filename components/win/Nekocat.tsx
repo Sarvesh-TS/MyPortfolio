@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react"
 
 const SPRITE = "/neko.gif"
 const SIZE = 32
-const SPEED = 3.5
+const SPEED = 1.5
 
 type State = "idle"|"alert"|"scratchSelf"|"tired"|"sleeping"|"N"|"NE"|"E"|"SE"|"S"|"SW"|"W"|"NW"
 

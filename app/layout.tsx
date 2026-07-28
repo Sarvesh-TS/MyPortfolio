@@ -69,7 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body
         style={{
           margin: 0,
-          overflow: "hidden",
+          overflowX: "hidden",
           background: "#000",
           fontFamily: "'Segoe UI Variable','Segoe UI',system-ui,sans-serif",
         }}

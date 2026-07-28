@@ -34,11 +34,11 @@ type App = {
 
 const APPS: App[] = [
   { name:"My Work",  bg:"#1565C0", icon:IP.folder, href:null,                                ext:false },
-  { name:"About Me", bg:"#7B1FA2", icon:IP.person, href:null,                                ext:false },
-  { name:"Skills",   bg:"#00695C", icon:IP.chart,  href:null,                                ext:false },
+  { name:"About Me", bg:"#7B1FA2", icon:IP.person, href:"/about",                            ext:false },
+  { name:"Skills",   bg:"#00695C", icon:IP.chart,  href:"/about",                            ext:false },
   { name:"Contact",  bg:"#C62828", icon:IP.mail,   href:"mailto:sarveshts2k4@gmail.com",     ext:true  },
-  { name:"Services", bg:"#E65100", icon:IP.gear,   href:null,                                ext:false },
-  { name:"Terminal", bg:"#1A1A2E", icon:IP.term,   href:null,                                ext:false },
+  { name:"Services", bg:"#E65100", icon:IP.gear,   href:"/services",                         ext:false },
+  { name:"Terminal", bg:"#1A1A2E", icon:IP.term,   href:"/cybersecurity",                    ext:false },
   { name:"GitHub",   bg:"#1B1F23", icon:IP.github, href:"https://github.com/Sarvesh-TS",    ext:true  },
   { name:"LinkedIn", bg:"#0077B5", icon:null, text:"in", href:"https://linkedin.com/in/sarveshts", ext:true },
   { name:"WhatsApp", bg:"#25D366", icon:IP.wa,     href:"https://wa.me/919880231133",        ext:true  },
@@ -145,14 +145,26 @@ export function AndroidUI() {
 
   /* open link */
   const open = (href: string, _ext: boolean) => {
-  if (href.startsWith("mailto:") || href.startsWith("tel:")) {
-    window.location.href = href
-  } else {
-    window.open(href, "_blank", "noopener,noreferrer")
+    if (href.startsWith("mailto:") || href.startsWith("tel:") || href.startsWith("/")) {
+      window.location.href = href
+    } else {
+      window.open(href, "_blank", "noopener,noreferrer")
+    }
   }
-}
 
-  const handleApp = (app: App) => { if (app.href) open(app.href, app.ext) }
+  const handleApp = (app: App) => {
+    if (app.name === "My Work") {
+      setScreen(1)
+      return
+    }
+    if (app.name === "More") {
+      setDrawerOpen(true)
+      return
+    }
+    if (app.href) {
+      open(app.href, app.ext)
+    }
+  }
 
   /* swipe detection — left/right for screens, up for drawer */
   const onTouchStart = (e: React.TouchEvent) => {
@@ -218,7 +230,10 @@ export function AndroidUI() {
             </div>
 
             {/* search bar */}
-            <div style={{ background:"rgba(255,255,255,0.14)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", borderRadius:32, padding:"9px 16px", display:"flex", alignItems:"center", gap:10, marginBottom:18, border:"1px solid rgba(255,255,255,0.1)", boxShadow:"0 4px 16px rgba(0,0,0,0.2)" }}>
+            <div 
+              onClick={() => window.location.href = "/contact"}
+              style={{ cursor: "pointer", background:"rgba(255,255,255,0.14)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", borderRadius:32, padding:"9px 16px", display:"flex", alignItems:"center", gap:10, marginBottom:18, border:"1px solid rgba(255,255,255,0.1)", boxShadow:"0 4px 16px rgba(0,0,0,0.2)" }}
+            >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
               <span style={{ fontSize:13.5, color:"rgba(255,255,255,0.5)", flex:1 }}>Ask about my work…</span>
               <div style={{ width:26, height:26, borderRadius:"50%", background:"#fff", display:"flex", alignItems:"center", justifyContent:"center" }}>
