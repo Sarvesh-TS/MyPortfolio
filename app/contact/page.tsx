@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Mail, Github, Linkedin, MapPin, Send, Clock } from "lucide-react"
 import { EnhancedScrollAnimation } from "@/components/enhanced-scroll-animation"
+import { ContactForm } from "@/components/contact-form"
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -29,70 +30,7 @@ export default function ContactPage() {
           <div className="grid lg:grid-cols-2 gap-8">
             {/* Contact Form */}
             <EnhancedScrollAnimation animation="slideRight" delay={0.2}>
-              <Card className="bg-slate-800 border-slate-700 card-hover hover-lift gradient-card">
-                <CardHeader>
-                  <CardTitle className="heading-sm text-white">Send a Message</CardTitle>
-                  <p className="body-sm text-slate-400">
-                    Fill out the form below and I'll get back to you within 24 hours.
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name" className="text-slate-300 font-medium">
-                        Full Name *
-                      </Label>
-                      <Input
-                        id="name"
-                        placeholder="Your full name"
-                        className="bg-slate-700 border-slate-600 text-white placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500"
-                        required
-                        aria-describedby="name-help"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email" className="text-slate-300 font-medium">
-                        Email Address *
-                      </Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        placeholder="your.email@example.com"
-                        className="bg-slate-700 border-slate-600 text-white placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500"
-                        required
-                        aria-describedby="email-help"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subject" className="text-slate-300 font-medium">
-                      Subject *
-                    </Label>
-                    <Input
-                      id="subject"
-                      placeholder="What's this about?"
-                      className="bg-slate-700 border-slate-600 text-white placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="message" className="text-slate-300 font-medium">
-                      Message *
-                    </Label>
-                    <Textarea
-                      id="message"
-                      placeholder="Tell me about your project, requirements, or inquiry..."
-                      rows={6}
-                      className="bg-slate-700 border-slate-600 text-white placeholder:text-slate-400 focus:border-cyan-500 focus:ring-cyan-500"
-                      required
-                    />
-                  </div>
-                  <Button className="w-full btn-primary btn-hover" type="submit" aria-label="Send message">
-                    <Send className="w-4 h-4 mr-2" />
-                    Send Message
-                  </Button>
-                </CardContent>
-              </Card>
+              <ContactForm />
             </EnhancedScrollAnimation>
 
             {/* Contact Information */}
