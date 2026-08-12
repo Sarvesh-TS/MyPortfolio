@@ -3,11 +3,12 @@ import { useEffect, useRef } from "react"
 
 const SPRITE = "/neko.gif"
 const SIZE = 32
-const SPEED = 1.5
+const MAX_SPEED = 3.5
+const ACCEL = 0.14
+const STOP_DIST = 16
 
 type State = "idle"|"alert"|"scratchSelf"|"tired"|"sleeping"|"N"|"NE"|"E"|"SE"|"S"|"SW"|"W"|"NW"
 
-// Sprite positions [col, row] in 32px units (negative = offset from origin)
 const FRAMES: Record<State, [number,number][]> = {
   idle:       [[-3,-3]],
   alert:      [[-7,-3]],
@@ -37,14 +38,15 @@ function getDirection(dx: number, dy: number): State {
 }
 
 export function Nekocat() {
-  const elRef      = useRef<HTMLDivElement>(null)
-  const pos        = useRef({ x: 32, y: 32 })
-  const mouse      = useRef({ x: 200, y: 200 })
-  const state      = useRef<State>("idle")
-  const frame      = useRef(0)
-  const idleTick   = useRef(0)
-  const animTick   = useRef(0)
-  const raf        = useRef<number>()
+  const elRef    = useRef<HTMLDivElement>(null)
+  const pos      = useRef({ x: 200, y: 200 })
+  const vel      = useRef({ x: 0, y: 0 })
+  const mouse    = useRef({ x: 200, y: 200 })
+  const state    = useRef<State>("idle")
+  const frame    = useRef(0)
+  const idleTick = useRef(0)
+  const animTick = useRef(0)
+  const raf      = useRef<number>()
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => { mouse.current = { x: e.clientX, y: e.clientY } }
@@ -62,7 +64,13 @@ export function Nekocat() {
 
       animTick.current++
 
-      if (dist < SPEED) {
+      if (dist < STOP_DIST) {
+        // N1: Decelerate naturally using friction
+        vel.current.x *= 0.82
+        vel.current.y *= 0.82
+        pos.current.x += vel.current.x
+        pos.current.y += vel.current.y
+
         idleTick.current++
         if      (idleTick.current < 10)  state.current = "idle"
         else if (idleTick.current < 20)  state.current = "alert"
@@ -71,18 +79,28 @@ export function Nekocat() {
         else                             state.current = "sleeping"
       } else {
         idleTick.current = 0
-        state.current = getDirection(dx, dy)
-        pos.current = { x: nx + (dx / dist) * SPEED, y: ny + (dy / dist) * SPEED }
+        // N1: Proportional speed — accelerates when far, slows when close
+        const speed = Math.min(MAX_SPEED, dist * 0.045 + 0.6)
+        const targetVx = (dx / dist) * speed
+        const targetVy = (dy / dist) * speed
+        // Smooth acceleration toward target velocity
+        vel.current.x += (targetVx - vel.current.x) * ACCEL
+        vel.current.y += (targetVy - vel.current.y) * ACCEL
+
+        pos.current.x += vel.current.x
+        pos.current.y += vel.current.y
+
+        // Direction based on actual velocity vector (smoother turns)
+        state.current = getDirection(vel.current.x, vel.current.y)
       }
 
-      // Advance animation frame every 16 RAF ticks (slower, more natural)
       if (animTick.current % 16 === 0) {
         frame.current = (frame.current + 1) % FRAMES[state.current].length
       }
 
       const [fx, fy] = FRAMES[state.current][frame.current % FRAMES[state.current].length]
-      el.style.left             = `${pos.current.x - SIZE / 2}px`
-      el.style.top              = `${pos.current.y - SIZE / 2}px`
+      // N2: Use GPU-composited transform instead of left/top for smooth rendering
+      el.style.transform = `translate(${pos.current.x - SIZE / 2}px, ${pos.current.y - SIZE / 2}px)`
       el.style.backgroundPosition = `${fx * SIZE}px ${fy * SIZE}px`
 
       raf.current = requestAnimationFrame(loop)
@@ -100,16 +118,17 @@ export function Nekocat() {
       ref={elRef}
       aria-hidden="true"
       style={{
-        position:        "fixed",
-        width:           SIZE,
-        height:          SIZE,
-        backgroundImage: `url('${SPRITE}')`,
-        backgroundRepeat:"no-repeat",
-        imageRendering:  "pixelated",
-        pointerEvents:   "none",
-        zIndex:          9999,
-        left:            200,
-        top:             200,
+        position:         "fixed",
+        width:            SIZE,
+        height:           SIZE,
+        backgroundImage:  `url('${SPRITE}')`,
+        backgroundRepeat: "no-repeat",
+        imageRendering:   "pixelated",
+        pointerEvents:    "none",
+        zIndex:           9999,
+        left:             0,
+        top:              0,
+        willChange:       "transform",
       }}
     />
   )

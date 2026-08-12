@@ -17,39 +17,43 @@ export function EnhancedScrollAnimation({
   className = "",
   delay = 0,
   animation = "slideUp",
-  duration = 0.6,
+  duration = 0.5,
 }: EnhancedScrollAnimationProps) {
   const ref = useRef(null)
-  const isInView = useInView(ref, { once: true, margin: "-100px" })
+  const isInView = useInView(ref, { once: true, margin: "-80px" })
 
+  // S2: Reduced travel distances — content arrives confidently, not theatrically
+  // S3: flipIn and rotateIn replaced with natural slideUp — Apple avoids rotating content on scroll
   const animations = {
     slideUp: {
-      hidden: { opacity: 0, y: 60, scale: 0.95 },
+      hidden: { opacity: 0, y: 24, scale: 0.98 },
       visible: { opacity: 1, y: 0, scale: 1 },
     },
     slideDown: {
-      hidden: { opacity: 0, y: -60, scale: 0.95 },
+      hidden: { opacity: 0, y: -24, scale: 0.98 },
       visible: { opacity: 1, y: 0, scale: 1 },
     },
     slideLeft: {
-      hidden: { opacity: 0, x: 60, scale: 0.95 },
+      hidden: { opacity: 0, x: 24, scale: 0.98 },
       visible: { opacity: 1, x: 0, scale: 1 },
     },
     slideRight: {
-      hidden: { opacity: 0, x: -60, scale: 0.95 },
+      hidden: { opacity: 0, x: -24, scale: 0.98 },
       visible: { opacity: 1, x: 0, scale: 1 },
     },
     zoomIn: {
-      hidden: { opacity: 0, scale: 0.8 },
+      hidden: { opacity: 0, scale: 0.93 },
       visible: { opacity: 1, scale: 1 },
     },
+    // S3: Toned down from -90deg flip — Apple restraint principle
     flipIn: {
-      hidden: { opacity: 0, rotateY: -90, scale: 0.8 },
-      visible: { opacity: 1, rotateY: 0, scale: 1 },
+      hidden: { opacity: 0, y: 20, scale: 0.98 },
+      visible: { opacity: 1, y: 0, scale: 1 },
     },
+    // S3: Toned down from -180deg rotate — Apple restraint principle
     rotateIn: {
-      hidden: { opacity: 0, rotate: -180, scale: 0.8 },
-      visible: { opacity: 1, rotate: 0, scale: 1 },
+      hidden: { opacity: 0, y: 20, scale: 0.98 },
+      visible: { opacity: 1, y: 0, scale: 1 },
     },
   }
 
@@ -59,10 +63,12 @@ export function EnhancedScrollAnimation({
       initial="hidden"
       animate={isInView ? "visible" : "hidden"}
       variants={animations[animation]}
+      // S1: Spring instead of fixed-duration ease — physically correct, interruptible
       transition={{
+        type: "spring",
+        bounce: 0,
         duration,
         delay,
-        ease: [0.25, 0.25, 0.25, 0.75],
       }}
       className={className}
     >
@@ -74,7 +80,7 @@ export function EnhancedScrollAnimation({
 export function StaggeredContainer({
   children,
   className = "",
-  staggerDelay = 0.1,
+  staggerDelay = 0.08,
 }: {
   children: React.ReactNode
   className?: string
@@ -111,18 +117,19 @@ export function StaggeredItem({
   className?: string
   animation?: "slideUp" | "zoomIn" | "flipIn"
 }) {
+  // S1+S2: All stagger items use spring physics with reduced travel
   const animations = {
     slideUp: {
-      hidden: { opacity: 0, y: 40, scale: 0.9 },
-      visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.5 } },
+      hidden: { opacity: 0, y: 20, scale: 0.97 },
+      visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", bounce: 0, duration: 0.45 } },
     },
     zoomIn: {
-      hidden: { opacity: 0, scale: 0.8 },
-      visible: { opacity: 1, scale: 1, transition: { duration: 0.5 } },
+      hidden: { opacity: 0, scale: 0.92 },
+      visible: { opacity: 1, scale: 1, transition: { type: "spring", bounce: 0, duration: 0.45 } },
     },
     flipIn: {
-      hidden: { opacity: 0, rotateY: -90 },
-      visible: { opacity: 1, rotateY: 0, transition: { duration: 0.6 } },
+      hidden: { opacity: 0, y: 16, scale: 0.97 },
+      visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", bounce: 0, duration: 0.45 } },
     },
   }
 

@@ -12,8 +12,8 @@ import { Notepad }      from "@/components/apps/Notepad"
 import { Mail }         from "@/components/apps/Mail"
 import { Settings }     from "@/components/apps/Settings"
 import { Nekocat }     from "@/components/win/Nekocat"
+import type React from "react"
 
-/* ── Desktop icon definitions ───────────────────────────────── */
 const ICONS: { id: AppId; label: string }[] = [
   { id: "fileExplorer", label: "My Projects" },
   { id: "notepad",      label: "About Me"    },
@@ -25,12 +25,10 @@ const ICONS: { id: AppId; label: string }[] = [
   { id: "minesweeper",  label: "Minesweeper" },
 ]
 
-/* ── Taskbar pinned apps ────────────────────────────────────── */
 const TASKBAR_APPS: AppId[] = [
   "fileExplorer", "mail", "settings", "notepad", "taskManager", "terminal",
 ]
 
-/* ── App content router ─────────────────────────────────────── */
 function AppContent({ id }: { id: AppId }) {
   switch (id) {
     case "fileExplorer": return <FileExplorer />
@@ -45,14 +43,26 @@ function AppContent({ id }: { id: AppId }) {
   }
 }
 
-/* ── Context menu ───────────────────────────────────────────── */
 interface CtxMenu { x: number; y: number }
 const WIN_LABELS: Record<string, string> = { fileExplorer: "File Explorer", mail: "Mail", settings: "Settings", notepad: "Notepad", taskManager: "Task Manager", terminal: "Terminal", calculator: "Calculator", minesweeper: "Minesweeper" }
 
+// D8: Animated context menu item — slides right on hover like macOS
+function ContextItem({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <motion.div
+      className="context-item"
+      onClick={onClick}
+      whileHover={{ x: 3 }}
+      transition={{ type: "spring", bounce: 0, duration: 0.15 }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
 export function Desktop() {
   const { openApp, closeStart, windows } = useWindows()
-  
-  const [ctx, setCtx]         = useState<CtxMenu | null>(null)
+  const [ctx, setCtx]           = useState<CtxMenu | null>(null)
   const [selected, setSelected] = useState<AppId | null>(null)
 
   const handleRightClick = useCallback((e: React.MouseEvent) => {
@@ -82,10 +92,9 @@ export function Desktop() {
         overflow: "hidden",
       }}
     >
-      {/* ── Neko cursor cat ─────────────────────────────────── */}
       <Nekocat />
 
-      {/* ── Desktop icons ──────────────────────────────────── */}
+      {/* Desktop icons */}
       <div style={{
         position: "absolute", top: 16, left: 16,
         display: "flex", flexDirection: "column", gap: 2,
@@ -95,7 +104,8 @@ export function Desktop() {
         paddingBottom: 4,
       }}>
         {ICONS.map(icon => (
-          <div
+          // D4+D5: Spring whileHover (scale lift) + whileTap (press feedback)
+          <motion.div
             key={icon.id}
             className="desktop-icon-wrap"
             style={{
@@ -108,14 +118,13 @@ export function Desktop() {
               cursor: "pointer",
               width: 76,
               textAlign: "center",
-              background: selected === icon.id
-                ? "rgba(0,103,192,0.38)"
-                : "transparent",
-              border: selected === icon.id
-                ? "1px solid rgba(96,205,255,0.45)"
-                : "1px solid transparent",
+              background: selected === icon.id ? "rgba(0,103,192,0.38)" : "transparent",
+              border: selected === icon.id ? "1px solid rgba(96,205,255,0.45)" : "1px solid transparent",
               transition: "background 100ms, border-color 100ms",
             }}
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.93 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.18 }}
             onClick={() => setSelected(icon.id)}
             onDoubleClick={() => { openApp(icon.id); setSelected(null) }}
             onMouseEnter={e => {
@@ -145,59 +154,53 @@ export function Desktop() {
             }}>
               {icon.label}
             </span>
-          </div>
+          </motion.div>
         ))}
       </div>
 
-      {/* ── Windows ────────────────────────────────────────── */}
       {windows.map(w => (
         <Window key={w.id} id={w.id}>
           <AppContent id={w.id} />
         </Window>
       ))}
 
-      {/* ── Widgets panel ──────────────────────────────────── */}
       <DesktopWidgets />
-
-      {/* ── Start Menu ─────────────────────────────────────── */}
       <StartMenu />
-
-      {/* ── Taskbar ────────────────────────────────────────── */}
       <Taskbar />
 
-      {/* ── Right-click context menu ───────────────────────── */}
+      {/* D7: Spring context menu with bounce — feels alive */}
       <AnimatePresence>
         {ctx && (
           <motion.div
             className="context-menu"
             style={{ left: Math.min(ctx.x, (typeof window !== "undefined" ? window.innerWidth : 1280) - 210), top: Math.min(ctx.y, (typeof window !== "undefined" ? window.innerHeight : 720) - 220) }}
-            initial={{ opacity: 0, scale: 0.94, y: -4 }}
+            initial={{ opacity: 0, scale: 0.92, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94 }}
-            transition={{ duration: 0.1 }}
+            exit={{ opacity: 0, scale: 0.92, y: -4 }}
+            transition={{ type: "spring", bounce: 0.12, duration: 0.22 }}
             onPointerDown={e => e.stopPropagation()}
           >
-            <div className="context-item" onClick={() => { openApp("fileExplorer"); setCtx(null) }}>
+            <ContextItem onClick={() => { openApp("fileExplorer"); setCtx(null) }}>
               <ExplorerIcon size={16} /> View Projects
-            </div>
-            <div className="context-item" onClick={() => { openApp("notepad"); setCtx(null) }}>
+            </ContextItem>
+            <ContextItem onClick={() => { openApp("notepad"); setCtx(null) }}>
               <svg width="16" height="16" viewBox="0 0 32 32" fill="none"><rect x="6" y="3" width="20" height="27" rx="2" fill="#F0F0F0"/><rect x="6" y="3" width="5" height="27" rx="2" fill="#FFD04E"/></svg>
               About Sarvesh
-            </div>
-            <div className="context-item" onClick={() => { openApp("taskManager"); setCtx(null) }}>
+            </ContextItem>
+            <ContextItem onClick={() => { openApp("taskManager"); setCtx(null) }}>
               <svg width="16" height="16" viewBox="0 0 32 32" fill="none"><rect x="2" y="2" width="28" height="28" rx="5" fill="#1A2640"/><rect x="6" y="20" width="4" height="8" rx="1.5" fill="#29B463"/><rect x="12" y="15" width="4" height="13" rx="1.5" fill="#34C472"/><rect x="18" y="10" width="4" height="18" rx="1.5" fill="#4AD480"/></svg>
               Skills
-            </div>
+            </ContextItem>
             <div className="context-sep" />
-            <div className="context-item" onClick={() => { openApp("mail"); setCtx(null) }}>
+            <ContextItem onClick={() => { openApp("mail"); setCtx(null) }}>
               <svg width="16" height="16" viewBox="0 0 32 32" fill="none"><rect x="2" y="6" width="28" height="20" rx="3" fill="#1B90E0"/><path d="M2 9.5L16 19L30 9.5" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" fill="none"/></svg>
               Send Message
-            </div>
+            </ContextItem>
             <div className="context-sep" />
-            <div className="context-item" onClick={() => { openApp("minesweeper"); setCtx(null) }}>
+            <ContextItem onClick={() => { openApp("minesweeper"); setCtx(null) }}>
               <svg width="16" height="16" viewBox="0 0 32 32" fill="none"><rect x="2" y="2" width="28" height="28" rx="5" fill="#1A5AB0"/><circle cx="7.5" cy="15.5" r="2.5" fill="#FF2020"/></svg>
               Play Minesweeper
-            </div>
+            </ContextItem>
           </motion.div>
         )}
       </AnimatePresence>
@@ -205,7 +208,6 @@ export function Desktop() {
   )
 }
 
-/* ── Taskbar component ──────────────────────────────────────── */
 function Taskbar() {
   const { windows, openApp, minimizeApp, toggleStart, startOpen, focusApp } = useWindows()
   const [time, setTime] = useState("")
@@ -224,12 +226,14 @@ function Taskbar() {
 
   return (
     <div className="taskbar">
-      {/* Start button */}
-      <button
+      {/* D9: Spring tap on Start button */}
+      <motion.button
         className="taskbar-btn"
         onClick={toggleStart}
         aria-label="Start"
         style={{ background: startOpen ? "rgba(255,255,255,0.1)" : undefined }}
+        whileTap={{ scale: 0.88 }}
+        transition={{ type: "spring", bounce: 0, duration: 0.15 }}
       >
         <svg width="18" height="18" viewBox="0 0 88 88" fill="none">
           <rect x="0"  y="0"  width="40" height="40" fill="#f25022" rx="2"/>
@@ -237,18 +241,18 @@ function Taskbar() {
           <rect x="0"  y="48" width="40" height="40" fill="#00a4ef" rx="2"/>
           <rect x="48" y="48" width="40" height="40" fill="#ffb900" rx="2"/>
         </svg>
-      </button>
+      </motion.button>
 
       <div className="taskbar-sep" />
 
-      {/* Pinned + open apps */}
       <div className="taskbar-center">
         {TASKBAR_APPS.map(appId => {
           const win = windows.find(w => w.id === appId)
           const isOpen   = win?.isOpen ?? false
           const isActive = isOpen && !win?.isMinimized
           return (
-            <button
+            // D9: Spring tap on all taskbar app buttons
+            <motion.button
               key={appId}
               className="taskbar-btn"
               title={appId}
@@ -257,6 +261,8 @@ function Taskbar() {
                 background: isActive ? "rgba(255,255,255,0.09)" : undefined,
                 borderRadius: 8,
               }}
+              whileTap={{ scale: 0.88 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.15 }}
               onClick={() => {
                 if (!isOpen) { openApp(appId); return }
                 if (isActive) minimizeApp(appId)
@@ -264,23 +270,30 @@ function Taskbar() {
               }}
             >
               <AppIcon id={appId} size={22} />
-              {isOpen && (
-                <div style={{
-                  width: isActive ? 16 : 4,
-                  height: 3,
-                  borderRadius: 2,
-                  background: "var(--win-accent)",
-                  position: "absolute",
-                  bottom: 3,
-                  transition: "width 200ms ease",
-                }} />
-              )}
-            </button>
+              {/* D10: Spring-animated indicator dot */}
+              <AnimatePresence>
+                {isOpen && (
+                  <motion.div
+                    key="indicator"
+                    initial={{ scaleX: 0, opacity: 0 }}
+                    animate={{ scaleX: 1, opacity: 1, width: isActive ? 16 : 4 }}
+                    exit={{ scaleX: 0, opacity: 0 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.25 }}
+                    style={{
+                      height: 3,
+                      borderRadius: 2,
+                      background: "var(--win-accent)",
+                      position: "absolute",
+                      bottom: 3,
+                    }}
+                  />
+                )}
+              </AnimatePresence>
+            </motion.button>
           )
         })}
       </div>
 
-      {/* System tray */}
       <div className="tray">
         <div className="tray-item" title="Network">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" opacity="0.8"><path d="M1.41 8.59C5.2 4.79 10.36 2.5 12 2.5s6.8 2.29 10.59 6.09l-1.42 1.41C17.78 6.59 13.57 4.5 12 4.5s-5.78 2.09-9.17 5.5L1.41 8.59zM12 10.5c-1.81 0-3.45.72-4.65 1.88L5.93 10.96C7.52 9.41 9.64 8.5 12 8.5s4.48.91 6.07 2.46l-1.42 1.42C15.45 11.22 13.81 10.5 12 10.5zm0 4c-.83 0-1.58.34-2.12.88L12 17.5l2.12-2.12C13.58 14.84 12.83 14.5 12 14.5z"/></svg>
@@ -288,10 +301,7 @@ function Taskbar() {
         <div className="tray-item" title="Sound">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" opacity="0.8"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
         </div>
-        <div
-          className="tray-item"
-          style={{ textAlign: "right", lineHeight: 1.35, cursor: "default", padding: "3px 10px" }}
-        >
+        <div className="tray-item" style={{ textAlign: "right", lineHeight: 1.35, cursor: "default", padding: "3px 10px" }}>
           <div style={{ fontSize: 12, color: "rgba(255,255,255,0.9)" }}>{time}</div>
           <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>{date}</div>
         </div>
@@ -300,7 +310,6 @@ function Taskbar() {
   )
 }
 
-/* ── Inline stub apps ───────────────────────────────────────── */
 function TerminalApp() {
   const [lines, setLines] = useState<string[]>([
     "Windows Terminal  [Version 11.0 Build 22631]",
@@ -314,7 +323,7 @@ function TerminalApp() {
   const run = (cmd: string) => {
     const c = cmd.trim().toLowerCase()
     let out: string[] = []
-    if (c === "help")     out = ["  projects  — list all projects", "  skills    — show skill levels", "  contact   — contact info", "  whoami    — about me", "  clear     — clear screen", "  exit      — close terminal"]
+    if (c === "help")     out = ["  projects  \u2014 list all projects", "  skills    \u2014 show skill levels", "  contact   \u2014 contact info", "  whoami    \u2014 about me", "  clear     \u2014 clear screen", "  exit      \u2014 close terminal"]
     else if (c === "projects") out = ["  \u25b6  Saaranj                 (Next.js)", "  \u25b6  Bangalore Gastro Centre  (Next.js + Drupal)", "  \u25b6  Yuvi Builders           (Next.js + Drupal)", "  \u25b6  Charge Infra            (Next.js)", "  \u25b6  Antara Studios          (Next.js)", "  ... and 6 more in My Projects folder"]
     else if (c === "skills") out = ["  JavaScript  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591  95%", "  React/Next  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591  92%", "  WordPress   \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591  88%", "  SEO         \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591\u2591  85%", "  Figma       \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591\u2591  80%"]
     else if (c === "contact") out = ["  Email  : sarveshts2k4@gmail.com", "  Phone  : +91 9880231133", "  GitHub : github.com/Sarvesh-TS", "  \u25cf Available for new projects"]
@@ -361,20 +370,20 @@ function CalcApp() {
       setDisplay(d => reset || d === "0" ? v : d.length < 12 ? d + v : d)
       setReset(false)
     } else if (v === "C")  { setDisplay("0"); setPrev(null); setOp(null) }
-    else if (v === "±")    { setDisplay(d => String(-parseFloat(d))) }
+    else if (v === "\u00b1") { setDisplay(d => String(-parseFloat(d))) }
     else if (v === "%")    { setDisplay(d => String(parseFloat(d) / 100)) }
     else if (v === "=") {
       if (prev !== null && op) {
         const cur = parseFloat(display)
-        const r = op === "+" ? prev + cur : op === "−" ? prev - cur : op === "×" ? prev * cur : prev / cur
+        const r = op === "+" ? prev + cur : op === "\u2212" ? prev - cur : op === "\u00d7" ? prev * cur : prev / cur
         setDisplay(String(parseFloat(r.toFixed(10))))
         setPrev(null); setOp(null); setReset(true)
       }
     } else { setPrev(parseFloat(display)); setOp(v); setReset(true) }
   }
 
-  const ROWS = [["C","±","%","÷"],["7","8","9","×"],["4","5","6","−"],["1","2","3","+"],[["0",2],".","="]]
-  const OPS = new Set(["÷","×","−","+","="])
+  const ROWS = [["C","\u00b1","%","\u00f7"],["7","8","9","\u00d7"],["4","5","6","\u2212"],["1","2","3","+"],[["0",2],".","="]]
+  const OPS = new Set(["\u00f7","\u00d7","\u2212","+","="])
 
   return (
     <div style={{ height: "100%", background: "#1c1c1c", display: "flex", flexDirection: "column" }}>
@@ -393,9 +402,7 @@ function CalcApp() {
                   onClick={() => press(key)}
                   style={{
                     borderRadius: 6, border: "none", fontSize: 20, fontFamily: "inherit", cursor: "pointer",
-                    background: key === "C" || key === "±" || key === "%" ? "rgba(255,255,255,0.16)"
-                      : OPS.has(key) ? "#0067C0"
-                      : "rgba(255,255,255,0.07)",
+                    background: key === "C" || key === "\u00b1" || key === "%" ? "rgba(255,255,255,0.16)" : OPS.has(key) ? "#0067C0" : "rgba(255,255,255,0.07)",
                     color: "#fff",
                     transition: "filter 80ms, transform 60ms",
                   }}
@@ -415,12 +422,12 @@ function CalcApp() {
 }
 
 function MineApp() {
-  const SIZE = 9, MINES = 10
+  const MSIZE = 9, MINES = 10
   type Cell = { mine: boolean; revealed: boolean; flagged: boolean; adj: number }
   const make = (): Cell[][] => {
-    const g: Cell[][] = Array.from({length:SIZE}, () => Array.from({length:SIZE}, () => ({mine:false,revealed:false,flagged:false,adj:0})))
-    let p = 0; while (p < MINES) { const r=Math.floor(Math.random()*SIZE), c=Math.floor(Math.random()*SIZE); if(!g[r][c].mine){g[r][c].mine=true;p++} }
-    for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++) { if(g[r][c].mine) continue; let cnt=0; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<SIZE&&nc>=0&&nc<SIZE&&g[nr][nc].mine)cnt++}; g[r][c].adj=cnt }
+    const g: Cell[][] = Array.from({length:MSIZE}, () => Array.from({length:MSIZE}, () => ({mine:false,revealed:false,flagged:false,adj:0})))
+    let p = 0; while (p < MINES) { const r=Math.floor(Math.random()*MSIZE), c=Math.floor(Math.random()*MSIZE); if(!g[r][c].mine){g[r][c].mine=true;p++} }
+    for(let r=0;r<MSIZE;r++) for(let c=0;c<MSIZE;c++) { if(g[r][c].mine) continue; let cnt=0; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<MSIZE&&nc>=0&&nc<MSIZE&&g[nr][nc].mine)cnt++}; g[r][c].adj=cnt }
     return g
   }
   const [grid, setGrid] = useState(make)
@@ -432,7 +439,7 @@ function MineApp() {
     const g = grid.map(row=>row.map(cell=>({...cell})))
     if(g[r][c].revealed||g[r][c].flagged) return
     if(g[r][c].mine){g.forEach(row=>row.forEach(cell=>{if(cell.mine)cell.revealed=true}));setGrid(g);setStatus("lost");return}
-    const flood=(r:number,c:number)=>{if(r<0||r>=SIZE||c<0||c>=SIZE||g[r][c].revealed||g[r][c].flagged||g[r][c].mine)return;g[r][c].revealed=true;if(g[r][c].adj===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)flood(r+dr,c+dc)}
+    const flood=(r:number,c:number)=>{if(r<0||r>=MSIZE||c<0||c>=MSIZE||g[r][c].revealed||g[r][c].flagged||g[r][c].mine)return;g[r][c].revealed=true;if(g[r][c].adj===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)flood(r+dr,c+dc)}
     flood(r,c);setGrid(g)
     if(g.flat().filter(x=>!x.mine).every(x=>x.revealed)) setStatus("won")
   }
@@ -446,7 +453,7 @@ function MineApp() {
         {status==="won"  && <span style={{color:"#4ade80",fontSize:13,fontWeight:600}}>You won! 🎉</span>}
         {status==="lost" && <span style={{color:"#f87171",fontSize:13,fontWeight:600}}>Game over 💥</span>}
       </div>
-      <div style={{ display:"grid", gridTemplateColumns:`repeat(${SIZE},30px)`, gap:2 }}>
+      <div style={{ display:"grid", gridTemplateColumns:`repeat(${MSIZE},30px)`, gap:2 }}>
         {grid.map((row,r)=>row.map((cell,c)=>(
           <button key={`${r}-${c}`} onClick={()=>reveal(r,c)} onContextMenu={e=>flag(e,r,c)} style={{
             width:30,height:30,borderRadius:4,border:"none",cursor:"pointer",
@@ -456,7 +463,7 @@ function MineApp() {
             boxShadow:!cell.revealed?"inset 0 1px 0 rgba(255,255,255,0.1)":"none",
             transition:"background 80ms",
           }}>
-            {cell.revealed?(cell.mine?"💥":cell.adj||""):(cell.flagged?"🚩":"")}
+            {cell.revealed?(cell.mine?"💥":cell.adj||""): (cell.flagged?"🚩":"")}
           </button>
         )))}
       </div>

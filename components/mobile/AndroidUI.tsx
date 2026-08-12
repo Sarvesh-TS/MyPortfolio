@@ -1,9 +1,8 @@
 "use client"
 import { projects } from "@/lib/portfolio-data"
 import { useState, useEffect, useRef } from "react"
-import { motion } from "framer-motion"
+import { motion, animate, useMotionValue, useSpring, useAnimation } from "framer-motion"
 
-/* ── helpers ─────────────────────────────────────────────── */
 const getGreeting = () => {
   const h = new Date().getHours()
   if (h < 12) return "Good morning"
@@ -11,7 +10,6 @@ const getGreeting = () => {
   return "Good evening"
 }
 
-/* ── icon paths ──────────────────────────────────────────── */
 const IP = {
   folder:  "M2 6C2 4.9 2.9 4 4 4H10L12 6H20C21.1 6 22 6.9 22 8V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6Z",
   person:  "M12 2C9.79 2 8 3.79 8 6S9.79 10 12 10 16 8.21 16 6 14.21 2 12 2ZM12 12C7.33 12 4 14.33 4 16V18H20V16C20 14.33 16.67 12 12 12Z",
@@ -26,7 +24,6 @@ const IP = {
   arrow:   "M5 12h14M12 5l7 7-7 7",
 }
 
-/* ── app definitions ─────────────────────────────────────── */
 type App = {
   name: string; bg: string; icon: string | null; text?: string
   href: string | null; ext: boolean
@@ -43,11 +40,10 @@ const APPS: App[] = [
   { name:"LinkedIn", bg:"#0077B5", icon:null, text:"in", href:"https://linkedin.com/in/sarveshts", ext:true },
   { name:"WhatsApp", bg:"#25D366", icon:IP.wa,     href:"https://wa.me/919880231133",        ext:true  },
   { name:"Phone",    bg:"#2E7D32", icon:IP.phone,  href:"tel:+919880231133",                 ext:true  },
-  { name:"More",     bg:"#37474F", icon:null, text:"···", href:null,                         ext:false },
+  { name:"More",     bg:"#37474F", icon:null, text:"\u00b7\u00b7\u00b7", href:null,          ext:false },
 ]
 
 const DOCK_NAMES = ["Contact", "WhatsApp", "Phone"]
-
 
 const colors = ["#6366f1", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#3b82f6", "#06b6d4"]
 const PROJECTS = projects.map((p, i) => ({
@@ -57,8 +53,6 @@ const PROJECTS = projects.map((p, i) => ({
   url: p.url || `https://${p.slug}.com`
 }))
 
-
-/* ── StatusBar ───────────────────────────────────────────── */
 function StatusBar({ time }: { time: string }) {
   return (
     <div style={{ height:30, padding:"0 18px", display:"flex", alignItems:"center", justifyContent:"space-between", flexShrink:0 }}>
@@ -82,11 +76,12 @@ function StatusBar({ time }: { time: string }) {
   )
 }
 
-/* ── Squircle icon ───────────────────────────────────────── */
+// M4: Spring tap feedback on app icons
 function AppIcon({ app, size=58, onClick }: { app:App; size?:number; onClick:()=>void }) {
   return (
     <motion.div
-      whileTap={{ scale:0.82 }}
+      whileTap={{ scale: 0.82 }}
+      transition={{ type: "spring", bounce: 0, duration: 0.18 }}
       onClick={onClick}
       style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:5, cursor:"pointer" }}
     >
@@ -106,17 +101,51 @@ function AppIcon({ app, size=58, onClick }: { app:App; size?:number; onClick:()=
   )
 }
 
-/* ── Main component ──────────────────────────────────────── */
 export function AndroidUI() {
   const [time, setTime]         = useState("")
   const [date, setDate]         = useState("")
   const [greeting, setGreeting] = useState("")
   const [mounted, setMounted]   = useState(false)
-  const [screen, setScreen]     = useState(0)          // 0 = home, 1 = portfolio
-  const [drawerOpen, setDrawerOpen] = useState(false)  // swipe-up drawer
-  const [tilt, setTilt]         = useState({ x: 0, y: 0 }) // parallax
-  const touchStartX             = useRef<number | null>(null)
-  const touchStartY             = useRef<number | null>(null)
+  const [screen, setScreen]     = useState(0)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [windowW, setWindowW]   = useState(390)
+
+  // M3: MotionValue for real-time screen swipe tracking
+  const screenX = useMotionValue(0)
+
+  // M8: Spring-based parallax for wallpaper — physically correct momentum
+  const tiltXRaw = useMotionValue(0)
+  const tiltYRaw = useMotionValue(0)
+  const tiltX = useSpring(tiltXRaw, { stiffness: 80, damping: 25, mass: 0.5 })
+  const tiltY = useSpring(tiltYRaw, { stiffness: 80, damping: 25, mass: 0.5 })
+
+  // M1/M2: Animation controls for the drawer
+  const drawerControls = useAnimation()
+
+  // Sync drawer animation with state
+  useEffect(() => {
+    if (drawerOpen) {
+      drawerControls.start({ y: 0, transition: { type: "spring", bounce: 0.1, duration: 0.45 } })
+    } else {
+      drawerControls.start({ y: "100%", transition: { type: "spring", bounce: 0, duration: 0.35 } })
+    }
+  }, [drawerOpen])
+
+  // M3: Sync screenX motion value when screen state changes
+  useEffect(() => {
+    animate(screenX, screen === 0 ? 0 : -windowW, {
+      type: "spring",
+      bounce: 0,
+      duration: 0.4,
+    })
+  }, [screen, windowW])
+
+  useEffect(() => {
+    const update = () => setWindowW(window.innerWidth)
+    update()
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
+  }, [])
 
   useEffect(() => {
     setMounted(true)
@@ -129,11 +158,12 @@ export function AndroidUI() {
     tick()
     const id = setInterval(tick, 1000)
 
-    // Parallax wallpaper via gyroscope
+    // M8: Gyroscope parallax feeds into spring motion values
     const handleOrientation = (e: DeviceOrientationEvent) => {
-      const gamma = Math.max(-20, Math.min(20, e.gamma ?? 0)) // left-right
-      const beta  = Math.max(-20, Math.min(20, (e.beta ?? 45) - 45)) // front-back
-      setTilt({ x: gamma * 0.4, y: beta * 0.4 })
+      const gamma = Math.max(-20, Math.min(20, e.gamma ?? 0))
+      const beta  = Math.max(-20, Math.min(20, (e.beta ?? 45) - 45))
+      tiltXRaw.set(gamma * 0.4)
+      tiltYRaw.set(beta * 0.4)
     }
     window.addEventListener("deviceorientation", handleOrientation)
 
@@ -143,7 +173,6 @@ export function AndroidUI() {
     }
   }, [])
 
-  /* open link */
   const open = (href: string, _ext: boolean) => {
     if (href.startsWith("mailto:") || href.startsWith("tel:") || href.startsWith("/")) {
       window.location.href = href
@@ -153,243 +182,255 @@ export function AndroidUI() {
   }
 
   const handleApp = (app: App) => {
-    if (app.name === "My Work") {
-      setScreen(1)
-      return
-    }
-    if (app.name === "More") {
-      setDrawerOpen(true)
-      return
-    }
-    if (app.href) {
-      open(app.href, app.ext)
-    }
-  }
-
-  /* swipe detection — left/right for screens, up for drawer */
-  const onTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.targetTouches[0].clientX
-    touchStartY.current = e.targetTouches[0].clientY
-  }
-  const onTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null || touchStartY.current === null) return
-    const dx = e.changedTouches[0].clientX - touchStartX.current
-    const dy = e.changedTouches[0].clientY - touchStartY.current
-    if (Math.abs(dy) > Math.abs(dx) && dy < -60) {
-      // Swipe up — open drawer
-      setDrawerOpen(true)
-    } else {
-      if (dx < -50) setScreen(s => Math.min(s + 1, 1))
-      if (dx >  50) setScreen(s => Math.max(s - 1, 0))
-    }
-    touchStartX.current = null
-    touchStartY.current = null
+    if (app.name === "My Work") { setScreen(1); return }
+    if (app.name === "More")    { setDrawerOpen(true); return }
+    if (app.href) open(app.href, app.ext)
   }
 
   const dockApps = APPS.filter(a => DOCK_NAMES.includes(a.name))
 
   return (
-    <div
-      style={{ minHeight:"100dvh", maxHeight:"100dvh", overflow:"hidden", position:"relative", background:"#000", fontFamily:"'Google Sans','Roboto',system-ui,sans-serif" }}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-    >
-      {/* wallpaper – parallax via gyroscope */}
-      <div style={{
-        position:"absolute", inset:-24,
-        backgroundImage:"url('/wallpaper.jpg')",
-        backgroundSize:"cover",
-        backgroundPosition:"center",
-        transform:`translate(${tilt.x}px, ${tilt.y}px)`,
-        transition:"transform 0.1s ease-out",
-        willChange:"transform",
-      }}/>
-      <div style={{ position:"absolute", inset:0, background:"linear-gradient(180deg,rgba(0,0,0,0.55) 0%,rgba(0,0,0,0.22) 45%,rgba(0,0,0,0.62) 100%)" }}/>
+    <div style={{ minHeight:"100dvh", maxHeight:"100dvh", overflow:"hidden", position:"relative", background:"#000", fontFamily:"'Google Sans','Roboto',system-ui,sans-serif" }}>
 
-      {/* status bar – always on top */}
-      <div style={{ position:"relative", zIndex:20 }}>
-        <StatusBar time={time}/>
-      </div>
+      {/* M11: Wallpaper + content scales down when drawer opens — iOS sheet behaviour */}
+      <motion.div
+        animate={{ scale: drawerOpen ? 0.94 : 1, borderRadius: drawerOpen ? 20 : 0 }}
+        transition={{ type: "spring", bounce: 0, duration: 0.45 }}
+        style={{ position:"absolute", inset:0, overflow:"hidden" }}
+      >
+        {/* M8: Wallpaper parallax via spring motion values from gyroscope */}
+        <motion.div style={{
+          position:"absolute", inset:-24,
+          backgroundImage:"url('/wallpaper.jpg')",
+          backgroundSize:"cover",
+          backgroundPosition:"center",
+          x: tiltX,
+          y: tiltY,
+          willChange:"transform",
+        }}/>
+        <div style={{ position:"absolute", inset:0, background:"linear-gradient(180deg,rgba(0,0,0,0.55) 0%,rgba(0,0,0,0.22) 45%,rgba(0,0,0,0.62) 100%)" }}/>
 
-      {/* ── sliding screens container ─────────────────────── */}
-      <div style={{ position:"relative", zIndex:10, overflow:"hidden", height:"calc(100dvh - 30px - 96px)" }}>
-        <motion.div
-          style={{ display:"flex", width:"200vw", height:"100%" }}
-          animate={{ x: screen === 0 ? 0 : "-50%" }}
-          transition={{ type:"spring", stiffness:380, damping:36 }}
-        >
+        {/* Status bar */}
+        <div style={{ position:"relative", zIndex:20 }}>
+          <StatusBar time={time}/>
+        </div>
 
-          {/* ════════ SCREEN 1 — HOME ════════════════════════ */}
-          <div style={{ width:"50%", height:"100%", flexShrink:0, padding:"0 18px", display:"flex", flexDirection:"column", overflow:"hidden" }}>
+        {/* M3: Screens container — real-time drag tracking with spring snap */}
+        <div style={{ position:"relative", zIndex:10, overflow:"hidden", height:"calc(100dvh - 30px - 96px)" }}>
+          <motion.div
+            style={{ display:"flex", width:"200vw", height:"100%", x: screenX }}
+            drag="x"
+            dragConstraints={{ left: -windowW, right: 0 }}
+            dragElastic={{ left: 0.08, right: 0.08 }}
+            dragMomentum={false}
+            // M3: Snap to screen using velocity projection on drag end
+            onDragEnd={(_, info) => {
+              const current = screenX.get()
+              const velocity = info.velocity.x
+              const projected = current + velocity * 0.12
+              const targetScreen = projected < -windowW / 2 || velocity < -400 ? 1 : 0
+              if (targetScreen !== screen) {
+                setScreen(targetScreen)
+              } else {
+                // Snap back to current screen
+                animate(screenX, screen === 0 ? 0 : -windowW, { type: "spring", bounce: 0, duration: 0.35 })
+              }
+            }}
+            // Detect upward swipe to open drawer
+            onPanEnd={(_, info) => {
+              if (
+                screen === 0 &&
+                !drawerOpen &&
+                info.velocity.y < -350 &&
+                Math.abs(info.velocity.y) > Math.abs(info.velocity.x) * 1.5
+              ) {
+                setDrawerOpen(true)
+              }
+            }}
+          >
+            {/* SCREEN 1 — HOME */}
+            <div style={{ width:"50%", height:"100%", flexShrink:0, padding:"0 18px", display:"flex", flexDirection:"column", overflow:"hidden" }}>
 
-            {/* big clock */}
-            <div style={{ textAlign:"center", marginTop:16, marginBottom:16 }}>
-              <div style={{ fontSize:"clamp(58px,16vw,76px)", fontWeight:200, color:"#fff", lineHeight:1, letterSpacing:"-0.02em" }}>{time}</div>
-              <div style={{ fontSize:14, color:"rgba(255,255,255,0.8)", marginTop:8 }}>{date}</div>
-              <div style={{ fontSize:12.5, color:"rgba(255,255,255,0.5)", marginTop:3 }}>{greeting}</div>
-            </div>
+              {/* Clock */}
+              <div style={{ textAlign:"center", marginTop:16, marginBottom:16 }}>
+                <div style={{ fontSize:"clamp(58px,16vw,76px)", fontWeight:200, color:"#fff", lineHeight:1, letterSpacing:"-0.02em" }}>{time}</div>
+                <div style={{ fontSize:14, color:"rgba(255,255,255,0.8)", marginTop:8 }}>{date}</div>
+                <div style={{ fontSize:12.5, color:"rgba(255,255,255,0.5)", marginTop:3 }}>{greeting}</div>
+              </div>
 
-            {/* search bar */}
-            <div 
-              onClick={() => window.location.href = "/contact"}
-              style={{ cursor: "pointer", background:"rgba(255,255,255,0.14)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", borderRadius:32, padding:"9px 16px", display:"flex", alignItems:"center", gap:10, marginBottom:18, border:"1px solid rgba(255,255,255,0.1)", boxShadow:"0 4px 16px rgba(0,0,0,0.2)" }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              <span style={{ fontSize:13.5, color:"rgba(255,255,255,0.5)", flex:1 }}>Ask about my work…</span>
-              <div style={{ width:26, height:26, borderRadius:"50%", background:"#fff", display:"flex", alignItems:"center", justifyContent:"center" }}>
-                <span style={{ fontSize:13, fontWeight:800, background:"linear-gradient(135deg,#4285F4,#EA4335,#FBBC05,#34A853)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>G</span>
+              {/* M7: Search bar with instant spring press feedback */}
+              <motion.div
+                onClick={() => window.location.href = "/contact"}
+                whileTap={{ scale: 0.97, opacity: 0.85 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.18 }}
+                style={{ cursor: "pointer", background:"rgba(255,255,255,0.14)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)", borderRadius:32, padding:"9px 16px", display:"flex", alignItems:"center", gap:10, marginBottom:18, border:"1px solid rgba(255,255,255,0.1)", boxShadow:"0 4px 16px rgba(0,0,0,0.2)" }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <span style={{ fontSize:13.5, color:"rgba(255,255,255,0.5)", flex:1 }}>Ask about my work…</span>
+                <div style={{ width:26, height:26, borderRadius:"50%", background:"#fff", display:"flex", alignItems:"center", justifyContent:"center" }}>
+                  <span style={{ fontSize:13, fontWeight:800, background:"linear-gradient(135deg,#4285F4,#EA4335,#FBBC05,#34A853)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>G</span>
+                </div>
+              </motion.div>
+
+              {/* App grid */}
+              <div style={{ flex:1, overflow:"hidden" }}>
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"12px 6px" }}>
+                  {APPS.map((app, i) => (
+                    <motion.div
+                      key={app.name}
+                      initial={{ opacity:0, scale:0.72, y:10 }}
+                      animate={{ opacity:mounted?1:0, scale:mounted?1:0.72, y:mounted?0:10 }}
+                      transition={{ delay:i*0.038, type: "spring", bounce: 0, duration: 0.35 }}
+                    >
+                      <AppIcon app={app} onClick={() => handleApp(app)}/>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* app grid */}
-            <div style={{ flex:1, overflow:"hidden" }}>
-              <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"12px 6px" }}>
-                {APPS.map((app, i) => (
+            {/* SCREEN 2 — PORTFOLIO */}
+            <div style={{ width:"50%", height:"100%", flexShrink:0, padding:"0 16px", overflowY:"auto" }}>
+
+              {/* Profile card */}
+              <div style={{ textAlign:"center", marginTop:18, marginBottom:20 }}>
+                <div style={{ width:70, height:70, borderRadius:"50%", background:"linear-gradient(135deg,#7B1FA2,#1565C0)", display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 10px", fontSize:28, fontWeight:800, color:"#fff", boxShadow:"0 6px 20px rgba(123,31,162,0.5)" }}>S</div>
+                <div style={{ fontSize:21, fontWeight:700, color:"#fff", letterSpacing:"-0.01em" }}>Sarvesh T S</div>
+                <div style={{ fontSize:12.5, color:"rgba(255,255,255,0.6)", marginTop:3 }}>Web Developer · Digital Marketer</div>
+              </div>
+
+              {/* Stats row */}
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:7, marginBottom:18 }}>
+                {([["20+","Projects"],["4+","Years"],["100%","Rating"]] as [string,string][]).map(([v,l]) => (
+                  <div key={l} style={{ background:"rgba(255,255,255,0.09)", backdropFilter:"blur(20px)", borderRadius:12, padding:"11px 6px", textAlign:"center", border:"1px solid rgba(255,255,255,0.1)" }}>
+                    <div style={{ fontSize:21, fontWeight:200, color:"#60cdff" }}>{v}</div>
+                    <div style={{ fontSize:9.5, color:"rgba(255,255,255,0.42)", marginTop:3, letterSpacing:"0.04em" }}>{l}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Projects */}
+              <div style={{ fontSize:10, letterSpacing:"0.08em", textTransform:"uppercase", color:"rgba(255,255,255,0.38)", marginBottom:8, fontWeight:600 }}>Featured Projects</div>
+              <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:18 }}>
+                {PROJECTS.map(p => (
+                  // M6: Spring tap on project cards
                   <motion.div
-                    key={app.name}
-                    initial={{ opacity:0, scale:0.72, y:10 }}
-                    animate={{ opacity:mounted?1:0, scale:mounted?1:0.72, y:mounted?0:10 }}
-                    transition={{ delay:i*0.038, duration:0.26, ease:[0.2,0,0,1] }}
+                    key={p.name}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: "spring", bounce: 0, duration: 0.18 }}
+                    onClick={() => window.open(p.url, "_blank", "noopener,noreferrer")}
+                    style={{ background:"rgba(255,255,255,0.08)", borderRadius:12, padding:"11px 13px", display:"flex", alignItems:"center", gap:12, cursor:"pointer", border:"1px solid rgba(255,255,255,0.07)" }}
                   >
-                    <AppIcon app={app} onClick={() => handleApp(app)}/>
+                    <div style={{ width:34, height:34, borderRadius:9, background:p.color+"25", border:`1px solid ${p.color}45`, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill={p.color}><path d={IP.folder}/></svg>
+                    </div>
+                    <div style={{ flex:1 }}>
+                      <div style={{ fontSize:12.5, fontWeight:600, color:"#fff", lineHeight:1.25 }}>{p.name}</div>
+                      <div style={{ fontSize:10.5, color:"rgba(255,255,255,0.42)", marginTop:2 }}>{p.type}</div>
+                    </div>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeLinecap="round"><path d={IP.arrow}/></svg>
                   </motion.div>
                 ))}
               </div>
-            </div>
-          </div>
 
-          {/* ════════ SCREEN 2 — PORTFOLIO ═══════════════════ */}
-          <div style={{ width:"50%", height:"100%", flexShrink:0, padding:"0 16px", overflowY:"auto", /* WebkitOverflowScrolling removed */ }}>
-
-            {/* profile card */}
-            <div style={{ textAlign:"center", marginTop:18, marginBottom:20 }}>
-              <div style={{ width:70, height:70, borderRadius:"50%", background:"linear-gradient(135deg,#7B1FA2,#1565C0)", display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 10px", fontSize:28, fontWeight:800, color:"#fff", boxShadow:"0 6px 20px rgba(123,31,162,0.5)" }}>S</div>
-              <div style={{ fontSize:21, fontWeight:700, color:"#fff", letterSpacing:"-0.01em" }}>Sarvesh T S</div>
-              <div style={{ fontSize:12.5, color:"rgba(255,255,255,0.6)", marginTop:3 }}>Web Developer · Digital Marketer</div>
-              <div style={{ fontSize:11.5, color:"rgba(255,255,255,0.4)", marginTop:2 }}>📍 Bangalore, India</div>
-            </div>
-
-            {/* stats row */}
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:7, marginBottom:18 }}>
-              {([["20+","Projects"],["4+","Years"],["100%","Rating"]] as [string,string][]).map(([v,l]) => (
-                <div key={l} style={{ background:"rgba(255,255,255,0.09)", backdropFilter:"blur(20px)", borderRadius:12, padding:"11px 6px", textAlign:"center", border:"1px solid rgba(255,255,255,0.1)" }}>
-                  <div style={{ fontSize:21, fontWeight:200, color:"#60cdff" }}>{v}</div>
-                  <div style={{ fontSize:9.5, color:"rgba(255,255,255,0.42)", marginTop:3, letterSpacing:"0.04em" }}>{l}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* projects */}
-            <div style={{ fontSize:10, letterSpacing:"0.08em", textTransform:"uppercase", color:"rgba(255,255,255,0.38)", marginBottom:8, fontWeight:600 }}>Featured Projects</div>
-            <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:18 }}>
-              {PROJECTS.map(p => (
-                <motion.div
-                  key={p.name}
-                  whileTap={{ scale:0.97 }}
-                  onClick={() => window.open(p.url, "_blank", "noopener,noreferrer")}
-                  style={{ background:"rgba(255,255,255,0.08)", borderRadius:12, padding:"11px 13px", display:"flex", alignItems:"center", gap:12, cursor:"pointer", border:"1px solid rgba(255,255,255,0.07)" }}
-                >
-                  <div style={{ width:34, height:34, borderRadius:9, background:p.color+"25", border:`1px solid ${p.color}45`, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill={p.color}><path d={IP.folder}/></svg>
-                  </div>
-                  <div style={{ flex:1 }}>
-                    <div style={{ fontSize:12.5, fontWeight:600, color:"#fff", lineHeight:1.25 }}>{p.name}</div>
-                    <div style={{ fontSize:10.5, color:"rgba(255,255,255,0.42)", marginTop:2 }}>{p.type}</div>
-                  </div>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeLinecap="round"><path d={IP.arrow}/></svg>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* social links */}
-            <div style={{ fontSize:10, letterSpacing:"0.08em", textTransform:"uppercase", color:"rgba(255,255,255,0.38)", marginBottom:10, fontWeight:600 }}>Connect</div>
-            <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:10, marginBottom:18 }}>
-              {([
-                { name:"GitHub",   bg:"#1B1F23", icon:IP.github, text:undefined, href:"https://github.com/Sarvesh-TS" },
-                { name:"LinkedIn", bg:"#0077B5", icon:null, text:"in",           href:"https://linkedin.com/in/sarveshts" },
-                { name:"WhatsApp", bg:"#25D366", icon:IP.wa, text:undefined,     href:"https://wa.me/919880231133" },
-                { name:"Email",    bg:"#C62828", icon:IP.mail, text:undefined,   href:"mailto:sarveshts2k4@gmail.com" },
-              ]).map(s => (
-                <motion.div key={s.name} whileTap={{ scale:0.88 }} onClick={() => window.open(s.href, "_blank", "noopener,noreferrer")} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:5, cursor:"pointer" }}>
-                  <div style={{ width:52, height:52, borderRadius:"24%", background:`linear-gradient(145deg,${s.bg}EE,${s.bg}AA)`, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 4px 12px ${s.bg}50` }}>
-                    {s.text
-                      ? <span style={{ fontSize:19, fontWeight:700, color:"#fff", fontFamily:"Georgia,serif", fontStyle:"italic" }}>{s.text}</span>
-                      : <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d={s.icon!}/></svg>
-                    }
-                  </div>
-                  <span style={{ fontSize:9.5, color:"rgba(255,255,255,0.7)", textShadow:"0 1px 4px rgba(0,0,0,0.8)" }}>{s.name}</span>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* CTA */}
-            <motion.button
-              whileTap={{ scale:0.96 }}
-              onClick={() => { window.location.href = "mailto:sarveshts2k4@gmail.com" }}
-              style={{ width:"100%", background:"linear-gradient(135deg,#0067c0,#0092E4)", borderRadius:14, padding:"14px 0", border:"none", cursor:"pointer", marginBottom:20, boxShadow:"0 4px 16px rgba(0,103,192,0.4)" }}
-            >
-              <span style={{ fontSize:15, fontWeight:600, color:"#fff" }}>✉ Hire Me</span>
-            </motion.button>
-          </div>
-
-        </motion.div>
-      </div>
-
-      {/* ── dock + page dots ──────────────────────────────── */}
-      <div style={{ position:"absolute", bottom:40, left:0, right:0, zIndex:20, display:"flex", flexDirection:"column", alignItems:"center", gap:10 }}>
-
-        {/* page dots */}
-        <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-          {[0, 1].map(i => (
-            <button
-              key={i}
-              onClick={() => setScreen(i)}
-              style={{
-                width: screen===i ? 18 : 6,
-                height: 6,
-                borderRadius: 3,
-                background: screen===i ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.3)",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-                transition: "all 260ms cubic-bezier(0.2,0,0,1)",
-              }}
-            />
-          ))}
-        </div>
-
-        {/* frosted dock — 3 apps, snug fit */}
-        <div style={{ background:"rgba(255,255,255,0.13)", backdropFilter:"blur(32px)", WebkitBackdropFilter:"blur(32px)", borderRadius:28, padding:"8px 20px", display:"flex", gap:16, border:"1px solid rgba(255,255,255,0.12)", boxShadow:"0 8px 32px rgba(0,0,0,0.5)" }}>
-          {dockApps.map(app => (
-            <motion.div key={app.name} whileTap={{ scale:0.83 }} onClick={() => handleApp(app)} style={{ cursor:"pointer" }}>
-              <div style={{ width:48, height:48, borderRadius:"24%", background:`linear-gradient(145deg,${app.bg}EE,${app.bg}AA)`, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 4px 12px ${app.bg}55` }}>
-                {app.text
-                  ? <span style={{ fontSize:18, fontWeight:700, color:"#fff", fontFamily:"Georgia,serif", fontStyle:"italic" }}>{app.text}</span>
-                  : <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d={app.icon!}/></svg>
-                }
+              {/* Social links */}
+              <div style={{ fontSize:10, letterSpacing:"0.08em", textTransform:"uppercase", color:"rgba(255,255,255,0.38)", marginBottom:10, fontWeight:600 }}>Connect</div>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:10, marginBottom:18 }}>
+                {([
+                  { name:"GitHub",   bg:"#1B1F23", icon:IP.github, text:undefined, href:"https://github.com/Sarvesh-TS" },
+                  { name:"LinkedIn", bg:"#0077B5", icon:null, text:"in",           href:"https://linkedin.com/in/sarveshts" },
+                  { name:"WhatsApp", bg:"#25D366", icon:IP.wa, text:undefined,     href:"https://wa.me/919880231133" },
+                  { name:"Email",    bg:"#C62828", icon:IP.mail, text:undefined,   href:"mailto:sarveshts2k4@gmail.com" },
+                ]).map(s => (
+                  <motion.div key={s.name} whileTap={{ scale: 0.88 }} transition={{ type: "spring", bounce: 0, duration: 0.18 }} onClick={() => window.open(s.href, "_blank", "noopener,noreferrer")} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:5, cursor:"pointer" }}>
+                    <div style={{ width:52, height:52, borderRadius:"24%", background:`linear-gradient(145deg,${s.bg}EE,${s.bg}AA)`, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 4px 12px ${s.bg}50` }}>
+                      {s.text
+                        ? <span style={{ fontSize:19, fontWeight:700, color:"#fff", fontFamily:"Georgia,serif", fontStyle:"italic" }}>{s.text}</span>
+                        : <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d={s.icon!}/></svg>
+                      }
+                    </div>
+                    <span style={{ fontSize:9.5, color:"rgba(255,255,255,0.7)", textShadow:"0 1px 4px rgba(0,0,0,0.8)" }}>{s.name}</span>
+                  </motion.div>
+                ))}
               </div>
-            </motion.div>
-          ))}
+
+              {/* CTA */}
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.18 }}
+                onClick={() => { window.location.href = "mailto:sarveshts2k4@gmail.com" }}
+                style={{ width:"100%", background:"linear-gradient(135deg,#0067c0,#0092E4)", borderRadius:14, padding:"14px 0", border:"none", cursor:"pointer", marginBottom:20, boxShadow:"0 4px 16px rgba(0,103,192,0.4)" }}
+              >
+                <span style={{ fontSize:15, fontWeight:600, color:"#fff" }}>✉ Hire Me</span>
+              </motion.button>
+            </div>
+          </motion.div>
         </div>
-      </div>
 
-      {/* gesture bar + swipe-up hint */}
-      <div style={{ position:"absolute", bottom:8, left:0, right:0, zIndex:20, display:"flex", flexDirection:"column", alignItems:"center", gap:4 }}>
-        <span style={{ fontSize:9, color:"rgba(255,255,255,0.35)", letterSpacing:"0.08em", textTransform:"uppercase" }}>swipe up for apps</span>
-        <div style={{ width:128, height:5, borderRadius:3, background:"rgba(255,255,255,0.38)" }}/>
-      </div>
+        {/* Dock + page dots */}
+        <div style={{ position:"absolute", bottom:40, left:0, right:0, zIndex:20, display:"flex", flexDirection:"column", alignItems:"center", gap:10 }}>
 
-      {/* ── swipe-up app drawer ──────────────────────────────── */}
+          {/* M10: Page dots with spring width animation */}
+          <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+            {[0, 1].map(i => (
+              <motion.button
+                key={i}
+                onClick={() => setScreen(i)}
+                animate={{ width: screen===i ? 18 : 6 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                style={{
+                  height: 6,
+                  borderRadius: 3,
+                  background: screen===i ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.3)",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* M5: Frosted dock with spring tap */}
+          <div style={{ background:"rgba(255,255,255,0.13)", backdropFilter:"blur(32px)", WebkitBackdropFilter:"blur(32px)", borderRadius:28, padding:"8px 20px", display:"flex", gap:16, border:"1px solid rgba(255,255,255,0.12)", boxShadow:"0 8px 32px rgba(0,0,0,0.5)" }}>
+            {dockApps.map(app => (
+              <motion.div key={app.name} whileTap={{ scale: 0.83 }} transition={{ type: "spring", bounce: 0, duration: 0.18 }} onClick={() => handleApp(app)} style={{ cursor:"pointer" }}>
+                <div style={{ width:48, height:48, borderRadius:"24%", background:`linear-gradient(145deg,${app.bg}EE,${app.bg}AA)`, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 4px 12px ${app.bg}55` }}>
+                  {app.text
+                    ? <span style={{ fontSize:18, fontWeight:700, color:"#fff", fontFamily:"Georgia,serif", fontStyle:"italic" }}>{app.text}</span>
+                    : <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d={app.icon!}/></svg>
+                  }
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Gesture bar + M9: Breathing pulse animation */}
+        <div style={{ position:"absolute", bottom:8, left:0, right:0, zIndex:20, display:"flex", flexDirection:"column", alignItems:"center", gap:4 }}>
+          <span style={{ fontSize:9, color:"rgba(255,255,255,0.35)", letterSpacing:"0.08em", textTransform:"uppercase" }}>swipe up for apps</span>
+          <motion.div
+            animate={{ opacity: [0.38, 0.7, 0.38], scaleX: [1, 0.88, 1] }}
+            transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut", repeatType: "loop" }}
+            style={{ width:128, height:5, borderRadius:3, background:"rgba(255,255,255,0.5)" }}
+          />
+        </div>
+      </motion.div>
+
+      {/* M1/M2: Swipe-up app drawer with real-time drag tracking */}
       <motion.div
         initial={{ y: "100%" }}
-        animate={{ y: drawerOpen ? 0 : "100%" }}
-        transition={{ type:"spring", stiffness:400, damping:38 }}
-        onTouchStart={(e) => { touchStartY.current = e.targetTouches[0].clientY }}
-        onTouchEnd={(e) => {
-          if (touchStartY.current === null) return
-          const dy = e.changedTouches[0].clientY - touchStartY.current
-          if (dy > 60) setDrawerOpen(false) // swipe down to close
-          touchStartY.current = null
+        animate={drawerControls}
+        drag={drawerOpen ? "y" : false}
+        dragConstraints={{ top: 0 }}
+        dragElastic={{ top: 0.08, bottom: 0 }}
+        // M2: On drag end, use velocity to decide open/close — velocity handoff
+        onDragEnd={(_, info) => {
+          if (info.velocity.y > 200 || info.offset.y > 120) {
+            setDrawerOpen(false)
+          } else {
+            // Snap back to open with spring
+            drawerControls.start({ y: 0, transition: { type: "spring", bounce: 0, duration: 0.3 } })
+          }
         }}
         style={{
           position:"absolute", bottom:0, left:0, right:0, zIndex:50,
@@ -401,11 +442,11 @@ export function AndroidUI() {
           overflowY:"auto",
         }}
       >
-        {/* drag handle */}
+        {/* Drag handle */}
         <div style={{ display:"flex", justifyContent:"center", padding:"12px 0 8px" }}>
           <div style={{ width:40, height:4, borderRadius:2, background:"rgba(255,255,255,0.25)" }}/>
         </div>
-        {/* drawer header */}
+        {/* Drawer header */}
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
           <span style={{ fontSize:17, fontWeight:700, color:"#fff" }}>All Apps</span>
           <button
@@ -413,17 +454,18 @@ export function AndroidUI() {
             style={{ background:"rgba(255,255,255,0.1)", border:"none", borderRadius:20, padding:"4px 14px", color:"rgba(255,255,255,0.7)", fontSize:12, cursor:"pointer" }}
           >Done</button>
         </div>
-        {/* search bar */}
+        {/* Search bar in drawer */}
         <div style={{ background:"rgba(255,255,255,0.08)", borderRadius:12, padding:"9px 14px", display:"flex", alignItems:"center", gap:8, marginBottom:20, border:"1px solid rgba(255,255,255,0.06)" }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
           <span style={{ fontSize:13, color:"rgba(255,255,255,0.35)" }}>Search apps…</span>
         </div>
-        {/* all apps grid */}
+        {/* All apps grid */}
         <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"16px 6px" }}>
           {APPS.map(app => (
             <motion.div
               key={app.name}
               whileTap={{ scale: 0.85 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.18 }}
               onClick={() => { handleApp(app); setDrawerOpen(false) }}
               style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:6, cursor:app.href ? "pointer" : "default" }}
             >
@@ -438,7 +480,7 @@ export function AndroidUI() {
           ))}
         </div>
 
-        {/* projects in drawer */}
+        {/* Projects in drawer */}
         <div style={{ marginTop:24, marginBottom:8 }}>
           <span style={{ fontSize:13, fontWeight:600, color:"rgba(255,255,255,0.5)", textTransform:"uppercase", letterSpacing:"0.08em" }}>Projects</span>
         </div>
@@ -449,7 +491,8 @@ export function AndroidUI() {
               href={p.url}
               target="_blank"
               rel="noopener noreferrer"
-              whileTap={{ scale:0.97 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.18 }}
               style={{
                 display:"flex", alignItems:"center", gap:12, padding:"12px 14px",
                 borderRadius:14, background:"rgba(255,255,255,0.05)",
