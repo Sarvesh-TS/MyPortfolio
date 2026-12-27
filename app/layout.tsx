@@ -23,7 +23,13 @@ export const metadata: Metadata = {
   authors: [{ name: site.name, url: site.url }],
   openGraph: { type: "website", locale: "en_US", siteName: site.name, title, description, images: [{ url: "/images/og.jpg", width: 1200, height: 630, alt: "Sarvesh T S, freelance websites, marketing and automation" }] },
   twitter: { card: "summary_large_image", images: ["/images/og.jpg"] },
-  icons: { icon: "/favicon.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=2", sizes: "48x48" },
+      { url: "/favicon.svg?v=2", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png?v=2",
+  },
 }
 
 export const viewport: Viewport = {
