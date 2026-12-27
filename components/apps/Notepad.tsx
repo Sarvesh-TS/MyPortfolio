@@ -16,7 +16,7 @@ Freelance web developer and digital marketer
 based in Bangalore. I build websites that don't
 just look good — they convert.
 
-20+ client projects across healthcare, real
+Client projects across healthcare, real
 estate, retail, beauty, and hospitality.
 
 I handle everything from design to deployment,

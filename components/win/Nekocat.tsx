@@ -46,7 +46,7 @@ export function Nekocat() {
   const frame    = useRef(0)
   const idleTick = useRef(0)
   const animTick = useRef(0)
-  const raf      = useRef<number>()
+  const raf      = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => { mouse.current = { x: e.clientX, y: e.clientY } }

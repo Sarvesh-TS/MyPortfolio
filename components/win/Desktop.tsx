@@ -12,6 +12,7 @@ import { Notepad }      from "@/components/apps/Notepad"
 import { Mail }         from "@/components/apps/Mail"
 import { Settings }     from "@/components/apps/Settings"
 import { Nekocat }     from "@/components/win/Nekocat"
+import { projects } from "@/lib/projects"
 import type React from "react"
 
 const ICONS: { id: AppId; label: string }[] = [
@@ -165,6 +166,7 @@ export function Desktop() {
       ))}
 
       <DesktopWidgets />
+      <a href="/" style={{ position: "absolute", left: "50%", top: 12, transform: "translateX(-50%)", zIndex: 60, padding: "6px 14px", borderRadius: 6, background: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 13 }}>Back to the site</a>
       <StartMenu />
       <Taskbar />
 
@@ -323,9 +325,9 @@ function TerminalApp() {
   const run = (cmd: string) => {
     const c = cmd.trim().toLowerCase()
     let out: string[] = []
-    if (c === "help")     out = ["  projects  \u2014 list all projects", "  skills    \u2014 show skill levels", "  contact   \u2014 contact info", "  whoami    \u2014 about me", "  clear     \u2014 clear screen", "  exit      \u2014 close terminal"]
-    else if (c === "projects") out = ["  \u25b6  Saaranj                 (Next.js)", "  \u25b6  Bangalore Gastro Centre  (Next.js + Drupal)", "  \u25b6  Yuvi Builders           (Next.js + Drupal)", "  \u25b6  Charge Infra            (Next.js)", "  \u25b6  Antara Studios          (Next.js)", "  ... and 6 more in My Projects folder"]
-    else if (c === "skills") out = ["  JavaScript  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591  95%", "  React/Next  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591  92%", "  WordPress   \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591  88%", "  SEO         \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591\u2591  85%", "  Figma       \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591\u2591  80%"]
+    if (c === "help")     out = ["  projects  \u2014 list all projects", "  skills    \u2014 what I work with", "  contact   \u2014 contact info", "  whoami    \u2014 about me", "  clear     \u2014 clear screen", "  exit      \u2014 close terminal"]
+    else if (c === "projects") out = projects.map(p => `  \u25b6  ${p.name.padEnd(26)}${p.industry}`)
+    else if (c === "skills") out = ["  JavaScript, TypeScript, React, Next.js", "  WordPress, Shopify, WooCommerce", "  SEO, Google Ads, Meta Ads", "  Figma"]
     else if (c === "contact") out = ["  Email  : sarveshts2k4@gmail.com", "  Phone  : +91 9880231133", "  GitHub : github.com/Sarvesh-TS", "  \u25cf Available for new projects"]
     else if (c === "whoami") out = ["  Sarvesh T S", "  Freelance Web Developer & Digital Marketer", "  Bangalore, India  |  IST (UTC+5:30)"]
     else if (c === "exit")  out = ["Closing terminal..."]

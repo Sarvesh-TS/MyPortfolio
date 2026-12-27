@@ -1,5 +1,5 @@
 "use client"
-import { projects } from "@/lib/portfolio-data"
+import { projects } from "@/lib/projects"
 import { useState } from "react"
 import { ArrowUpRight } from "lucide-react"
 import { ExplorerIcon } from "@/components/win/WinIcons"
@@ -8,17 +8,13 @@ import { ExplorerIcon } from "@/components/win/WinIcons"
 const colors = ["#6366f1", "#818cf8", "#a78bfa", "#f472b6", "#10b981", "#f59e0b", "#14b8a6", "#ec4899", "#8b5cf6", "#3b82f6", "#06b6d4"]
 
 const PROJECTS = projects.map((p, i) => ({
-  id: p.id,
-  name: p.title,
-  type: p?.tags?.[0] || "Website",
-  url: p.url || `https://${p.slug}.com`,
-  desc: p.description,
-  stack: p.tech,
+  id: p.slug,
+  name: p.name,
+  type: p.industry,
+  url: p.url,
+  desc: p.summary,
   color: colors[i % colors.length],
-  size: (Math.random() * 5 + 1).toFixed(1) + " MB",
-  modified: p.year || "2024"
 }))
-
 
 export function FileExplorer() {
   const [selected, setSelected] = useState(PROJECTS[0])
@@ -34,7 +30,7 @@ export function FileExplorer() {
         <div style={{ padding:"6px 12px", borderRadius:4, fontSize:13, color:"var(--win-accent)", background:"rgba(0,103,192,0.15)", fontWeight:600 }}>📁 My Projects</div>
         <div style={{ height:1, background:"rgba(255,255,255,0.06)", margin:"8px 0" }} />
         {PROJECTS.map(p => (
-          <div style={{ padding:"6px 12px", borderRadius:4, fontSize:12, color:"var(--win-text-2)", cursor:"default", display:"flex", alignItems:"center", gap:6 }}><ExplorerIcon size={14} /> {p.name}</div>
+          <div key={p.id} style={{ padding:"6px 12px", borderRadius:4, fontSize:12, color:"var(--win-text-2)", cursor:"default", display:"flex", alignItems:"center", gap:6 }}><ExplorerIcon size={14} /> {p.name}</div>
         ))}
       </div>
 
@@ -74,7 +70,7 @@ export function FileExplorer() {
               <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
                 <thead>
                   <tr style={{ borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
-                    {["Name","Type","Modified","Size"].map(h => (
+                    {["Name","Type"].map(h => (
                       <th key={h} style={{ padding:"6px 12px", textAlign:"left", color:"var(--win-text-2)", fontWeight:400 }}>{h}</th>
                     ))}
                   </tr>
@@ -91,8 +87,6 @@ export function FileExplorer() {
                     >
                       <td style={{ padding:"7px 12px", color:"var(--win-text)" }}><span style={{display:'inline-flex',alignItems:'center',gap:6}}><ExplorerIcon size={16} /> {p.name}</span></td>
                       <td style={{ padding:"7px 12px", color:"var(--win-text-2)" }}>{p.type}</td>
-                      <td style={{ padding:"7px 12px", color:"var(--win-text-2)" }}>{p.modified}</td>
-                      <td style={{ padding:"7px 12px", color:"var(--win-text-2)" }}>{p.size}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -106,27 +100,22 @@ export function FileExplorer() {
             <div style={{ fontSize:14, fontWeight:600, color:"var(--win-text)", marginBottom:6 }}>{selected.name}</div>
             <div style={{ fontSize:11, padding:"2px 8px", borderRadius:99, background:`${selected.color}20`, color:selected.color, display:"inline-block", marginBottom:12 }}>{selected.type}</div>
             <div style={{ fontSize:12, color:"var(--win-text-2)", lineHeight:1.7, marginBottom:16 }}>{selected.desc}</div>
-            <div style={{ marginBottom:12 }}>
-              {selected.stack.map(s => (
-                <span key={s} style={{ fontSize:11, padding:"2px 8px", marginRight:4, marginBottom:4, display:"inline-block", borderRadius:4, background:"rgba(255,255,255,0.06)", color:"var(--win-text-2)" }}>{s}</span>
-              ))}
-            </div>
-            <a
+                        {selected.url && <a
               href={selected.url}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-accent"
               style={{ display:"flex", alignItems:"center", gap:6, textDecoration:"none", width:"100%", justifyContent:"center" }}
             >
-              View Live <ArrowUpRight className="w-3 h-3" />
-            </a>
+              View Live <ArrowUpRight size={12} />
+            </a>}
           </div>
         </div>
 
         {/* Status bar */}
         <div style={{ padding:"4px 16px", borderTop:"1px solid rgba(255,255,255,0.06)", fontSize:11, color:"var(--win-text-muted)", display:"flex", gap:16 }}>
           <span>{PROJECTS.length} items</span>
-          <span>1 item selected · {selected.size}</span>
+          <span>1 item selected</span>
         </div>
       </div>
     </div>

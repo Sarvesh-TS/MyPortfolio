@@ -47,16 +47,6 @@ export function Mail() {
         {["📥 Inbox","📤 Sent","📋 Drafts","🗑 Deleted"].map(l => (
           <div key={l} style={{ padding:"6px 12px", fontSize:12, color:"var(--win-text-2)", borderRadius:4, cursor:"default" }}>{l}</div>
         ))}
-        <div style={{ height:1, background:"rgba(255,255,255,0.06)", margin:"8px 0" }} />
-        <div style={{ padding:"6px 12px", fontSize:11, color:"var(--win-text-muted)" }}>📬 From clients</div>
-        <div style={{ padding:"8px 12px", borderRadius:6, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.06)", margin:"0 4px" }}>
-          <div style={{ fontSize:11, fontWeight:600, color:"var(--win-text)", marginBottom:2 }}>Yuvi Builders</div>
-          <div style={{ fontSize:10, color:"var(--win-text-muted)", lineHeight:1.5 }}>"Sarvesh delivered exactly what we envisioned..."</div>
-        </div>
-        <div style={{ padding:"8px 12px", borderRadius:6, background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.06)", margin:"4px 4px 0" }}>
-          <div style={{ fontSize:11, fontWeight:600, color:"var(--win-text)", marginBottom:2 }}>BGC Hospital</div>
-          <div style={{ fontSize:10, color:"var(--win-text-muted)", lineHeight:1.5 }}>"Traffic up 180% after the redesign!"</div>
-        </div>
       </div>
 
       {/* Compose */}
